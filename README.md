@@ -32,7 +32,7 @@ curl -fsSL https://raw.githubusercontent.com/MuhammadWaleed-Animations/twenty-tw
 **Homebrew:**
 
 ```sh
-brew install --cask muhammadwaleed-animations/tap/twentytwenty
+brew install --cask muhammadwaleed-animations/apps/twentytwenty
 ```
 
 **Or download manually:** grab `TwentyTwenty.zip` from the [latest release](https://github.com/MuhammadWaleed-Animations/twenty-twenty/releases/latest), unzip it and move `TwentyTwenty.app` to `/Applications`.
