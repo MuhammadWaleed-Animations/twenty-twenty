@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")"
 APP=build/TwentyTwenty.app
-VERSION=1.0.0
+VERSION=1.0.1
 rm -rf build && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 # Universal binary: Apple Silicon + Intel

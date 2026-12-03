@@ -15,7 +15,7 @@ every 20 minutes, look at something 20 feet away for 20 seconds.</p>
 
 - **Full-screen break overlay** on every display, including over full-screen apps
 - **Strict mode** (on by default): during a break the Dock and menu bar are hidden and Cmd-Tab, Force Quit and Cmd-Q are blocked; you can't skip, pause or quit
-- **Smart timer**: sleep, a locked screen, or being away from the keyboard counts as a break
+- **Smart timer**: 5+ minutes away from the keyboard or asleep counts as a break; reading or watching without touching anything does not reset it
 - **Menu bar countdown** so you always know when the next break is
 - **Heads-up notification** 10 seconds before a break
 - **Settings window** for work interval, break length, sound and launch at login

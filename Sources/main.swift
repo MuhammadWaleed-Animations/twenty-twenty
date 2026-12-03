@@ -60,18 +60,20 @@ final class Engine {
     private var overlays: [NSWindow] = []
     var onTick: (() -> Void)?
 
+    private var lastTick = Date()
+    private var activity: NSObjectProtocol?
+    // Idle this long (no mouse/keyboard) counts as a real break
+    private let idleResetSeconds: Double = 300
+
     func start() {
+        // Keep App Nap from throttling the timer
+        activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Eye break timer")
+        lastTick = Date()
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
+        timer?.tolerance = 0.1
         RunLoop.main.add(timer!, forMode: .common)
-        let nc = NSWorkspace.shared.notificationCenter
-        // Sleep or locked screen counts as rest
-        for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification] {
-            nc.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { if self?.state.onBreak == false { self?.state.resetWork() } }
-            }
-        }
     }
 
     private func idleSeconds() -> Double {
@@ -80,22 +82,34 @@ final class Engine {
 
     private func tick() {
         defer { onTick?() }
+        let now = Date()
+        let elapsed = now.timeIntervalSince(lastTick)
+        lastTick = now
         guard state.running || state.onBreak else { return }
 
+        // Big gap means the Mac was asleep; only a long enough sleep counts as rest
+        if elapsed > 5 && !state.onBreak {
+            if elapsed >= idleResetSeconds { state.resetWork() } else { state.secondsLeft -= Int(elapsed.rounded()) }
+            if state.secondsLeft <= 0 { beginBreak() }
+            return
+        }
+        let step = max(1, Int(elapsed.rounded()))
+
         if state.onBreak {
-            state.secondsLeft -= 1
+            state.secondsLeft -= step
             if state.secondsLeft <= 0 { endBreak(completed: true) }
             return
         }
 
-        // Already away from the keyboard long enough: that is a break
-        if idleSeconds() >= Double(max(state.breakSeconds, 20)) {
+        // Away from the keyboard for 5+ minutes: that was a real break
+        if idleSeconds() >= idleResetSeconds {
             state.resetWork()
             return
         }
 
-        state.secondsLeft -= 1
-        if state.warnBefore && state.secondsLeft == 10 { warn() }
+        let before = state.secondsLeft
+        state.secondsLeft -= step
+        if state.warnBefore && before > 10 && state.secondsLeft <= 10 { warn() }
         if state.secondsLeft <= 0 { beginBreak() }
     }
 
