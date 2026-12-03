@@ -5,6 +5,12 @@
 <p align="center">A tiny macOS menu bar app that enforces the <b>20-20-20 rule</b> for eye strain:<br>
 every 20 minutes, look at something 20 feet away for 20 seconds.</p>
 
+<p align="center">
+  <a href="https://github.com/MuhammadWaleed-Animations/twenty-twenty/releases/latest"><img src="https://img.shields.io/github/v/release/MuhammadWaleed-Animations/twenty-twenty" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/macOS-13%2B-blue" alt="macOS 13+">
+  <img src="https://img.shields.io/github/license/MuhammadWaleed-Animations/twenty-twenty" alt="MIT license">
+</p>
+
 ## Features
 
 - **Full-screen break overlay** on every display, including over full-screen apps
@@ -15,12 +21,23 @@ every 20 minutes, look at something 20 feet away for 20 seconds.</p>
 - **Settings window** for work interval, break length, sound and launch at login
 - Single Swift file, no dependencies, no admin rights needed
 
-## Requirements
-
-- macOS 13 Ventura or later (Apple Silicon)
-- Xcode Command Line Tools (`xcode-select --install`)
-
 ## Install
+
+**One-line install** (downloads the latest release into `/Applications`):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/MuhammadWaleed-Animations/twenty-twenty/main/install.sh | bash
+```
+
+**Or download manually:** grab `TwentyTwenty.zip` from the [latest release](https://github.com/MuhammadWaleed-Animations/twenty-twenty/releases/latest), unzip it and move `TwentyTwenty.app` to `/Applications`.
+
+> The app is not notarized by Apple. The install script handles this for you. If you download manually and macOS blocks it, open **System Settings → Privacy & Security** and click **Open Anyway** (or run `xattr -dr com.apple.quarantine /Applications/TwentyTwenty.app`).
+
+Works on macOS 13 Ventura or later, on Apple Silicon and Intel.
+
+## Build from source
+
+Needs Xcode Command Line Tools (`xcode-select --install`).
 
 ```sh
 git clone https://github.com/MuhammadWaleed-Animations/twenty-twenty.git
@@ -28,7 +45,11 @@ cd twenty-twenty
 ./build.sh install
 ```
 
-This builds `TwentyTwenty.app`, copies it to `/Applications` and launches it. Run `./build.sh` without arguments to only build into `build/`.
+| Command | Result |
+| --- | --- |
+| `./build.sh` | Builds a universal `build/TwentyTwenty.app` |
+| `./build.sh install` | Builds, copies to `/Applications` and launches |
+| `./build.sh release` | Builds and zips to `build/TwentyTwenty.zip` |
 
 ## Usage
 
@@ -59,7 +80,8 @@ pkill TwentyTwenty
 ```
 Sources/main.swift      the whole app (AppKit + SwiftUI)
 Tools/make_icon.swift   renders the app icon
-build.sh                builds, signs (ad-hoc) and optionally installs the .app
+build.sh                builds, signs (ad-hoc), installs or zips the .app
+install.sh              one-line installer that fetches the latest release
 ```
 
 ## License

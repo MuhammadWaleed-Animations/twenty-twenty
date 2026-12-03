@@ -1,16 +1,21 @@
 #!/bin/zsh
-# Build TwentyTwenty.app; pass "install" to copy it into /Applications and launch it
+# Build TwentyTwenty.app; "install" copies it to /Applications, "release" zips it for GitHub
 set -e
 cd "$(dirname "$0")"
 APP=build/TwentyTwenty.app
+VERSION=1.0.0
 rm -rf build && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-swiftc -O -swift-version 5 -target arm64-apple-macos13.0 Sources/main.swift -o "$APP/Contents/MacOS/TwentyTwenty"
+# Universal binary: Apple Silicon + Intel
+for arch in arm64 x86_64; do
+  swiftc -O -swift-version 5 -target $arch-apple-macos13.0 Sources/main.swift -o build/TwentyTwenty-$arch
+done
+lipo -create build/TwentyTwenty-arm64 build/TwentyTwenty-x86_64 -output "$APP/Contents/MacOS/TwentyTwenty"
 
 swift Tools/make_icon.swift build/AppIcon.iconset
 iconutil -c icns build/AppIcon.iconset -o "$APP/Contents/Resources/AppIcon.icns"
 
-cat > "$APP/Contents/Info.plist" <<'EOF'
+cat > "$APP/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -19,7 +24,7 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
   <key>CFBundleIdentifier</key><string>local.twentytwenty.app</string>
   <key>CFBundleExecutable</key><string>TwentyTwenty</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
@@ -37,4 +42,9 @@ if [[ "$1" == "install" ]]; then
   cp -R "$APP" /Applications/
   open /Applications/TwentyTwenty.app
   echo "Installed to /Applications"
+fi
+
+if [[ "$1" == "release" ]]; then
+  ditto -c -k --keepParent "$APP" build/TwentyTwenty.zip
+  echo "Release zip: build/TwentyTwenty.zip"
 fi
