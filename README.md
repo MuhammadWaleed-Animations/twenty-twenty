@@ -29,9 +29,15 @@ every 20 minutes, look at something 20 feet away for 20 seconds.</p>
 curl -fsSL https://raw.githubusercontent.com/MuhammadWaleed-Animations/twenty-twenty/main/install.sh | bash
 ```
 
+**Homebrew:**
+
+```sh
+brew install --cask muhammadwaleed-animations/tap/twentytwenty
+```
+
 **Or download manually:** grab `TwentyTwenty.zip` from the [latest release](https://github.com/MuhammadWaleed-Animations/twenty-twenty/releases/latest), unzip it and move `TwentyTwenty.app` to `/Applications`.
 
-> The app is not notarized by Apple. The install script handles this for you. If you download manually and macOS blocks it, open **System Settings → Privacy & Security** and click **Open Anyway** (or run `xattr -dr com.apple.quarantine /Applications/TwentyTwenty.app`).
+> The app is not notarized by Apple. The install script and Homebrew handle this for you. If you download manually and macOS blocks it, open **System Settings → Privacy & Security** and click **Open Anyway** (or run `xattr -dr com.apple.quarantine /Applications/TwentyTwenty.app`).
 
 Works on macOS 13 Ventura or later, on Apple Silicon and Intel.
 
