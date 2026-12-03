@@ -7,19 +7,22 @@ every 20 minutes, look at something 20 feet away for 20 seconds.</p>
 
 <p align="center">
   <a href="https://github.com/MuhammadWaleed-Animations/twenty-twenty/releases/latest"><img src="https://img.shields.io/github/v/release/MuhammadWaleed-Animations/twenty-twenty" alt="Latest release"></a>
+  <a href="https://github.com/MuhammadWaleed-Animations/twenty-twenty/actions/workflows/test.yml"><img src="https://github.com/MuhammadWaleed-Animations/twenty-twenty/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
   <img src="https://img.shields.io/badge/macOS-13%2B-blue" alt="macOS 13+">
   <img src="https://img.shields.io/github/license/MuhammadWaleed-Animations/twenty-twenty" alt="MIT license">
 </p>
 
 ## Features
 
-- **Full-screen break overlay** on every display, including over full-screen apps
-- **Strict mode** (on by default): during a break the Dock and menu bar are hidden and Cmd-Tab, Force Quit and Cmd-Q are blocked; you can't skip, pause or quit
-- **Smart timer**: 5+ minutes away from the keyboard or asleep counts as a break; reading or watching without touching anything does not reset it
+- **Full-screen break overlay** on every display, including over full-screen apps; follows monitors being plugged in or out
+- **Snooze 5 min** and **timed pause** (30 min, 1 hour, or until resumed) for calls and presentations
+- **Strict mode** (optional): breaks can't be skipped or snoozed, app switching and Force Quit are blocked during breaks, and Pause and Quit are hidden
+- **Smart timer**: locking the screen or sleeping for a break's length counts as a break, and so does 5+ minutes away from the keyboard; reading or watching without touching anything does not reset it
+- **Fail-safe**: the break screen always closes on time, even if something goes wrong
 - **Menu bar countdown** so you always know when the next break is
 - **Heads-up notification** 10 seconds before a break
-- **Settings window** for work interval, break length, sound and launch at login
-- Single Swift file, no dependencies, no admin rights needed
+- **Settings window** for work interval, break length, sound and launch at login; shows in the Dock while open and opens on your current desktop
+- No dependencies, no admin rights needed
 
 ## Install
 
@@ -56,12 +59,24 @@ cd twenty-twenty
 | `./build.sh` | Builds a universal `build/TwentyTwenty.app` |
 | `./build.sh install` | Builds, copies to `/Applications` and launches |
 | `./build.sh release` | Builds and zips to `build/TwentyTwenty.zip` |
+| `./test.sh` | Runs the test suite |
+
+## Tests
+
+The timer logic lives in `Sources/TwentyCore` with no UI code, so it is tested with a fake clock: countdown, warnings, breaks, idle detection, sleep and screen lock, pause, snooze, and the fail-safe that always ends a break. Tests run on every push via GitHub Actions.
+
+```sh
+./test.sh
+```
+
 
 ## Usage
 
 - Look for the eye icon with a countdown in the menu bar.
 - Click it for **Pause / Resume**, **Take a break now**, **Settings** and **Quit**.
 - Opening the app again (Spotlight, Finder) brings back the settings window.
+
+- If the menu bar icon is hidden (for example behind the notch), open the app again from Spotlight to bring up Settings.
 
 ### Quitting in strict mode
 
@@ -70,6 +85,8 @@ Strict mode hides Quit on purpose. Turn strict mode off in Settings first, or ru
 ```sh
 pkill TwentyTwenty
 ```
+
+`brew uninstall --cask twentytwenty` and shutting down or restarting always work.
 
 ## How it works
 
@@ -84,10 +101,13 @@ pkill TwentyTwenty
 ## Project layout
 
 ```
-Sources/main.swift      the whole app (AppKit + SwiftUI)
-Tools/make_icon.swift   renders the app icon
-build.sh                builds, signs (ad-hoc), installs or zips the .app
-install.sh              one-line installer that fetches the latest release
+Sources/TwentyCore/       timer logic (no UI, fully tested)
+Sources/TwentyTwenty/     the app: menu bar, settings window, break overlay
+Tests/TwentyCoreTests/    Swift Testing suite for the timer
+Tools/make_icon.swift     renders the app icon
+build.sh                  builds, signs (ad-hoc), installs or zips the .app
+test.sh                   runs the tests
+install.sh                one-line installer that fetches the latest release
 ```
 
 ## License

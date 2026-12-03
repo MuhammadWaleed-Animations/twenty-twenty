@@ -3,14 +3,16 @@
 set -e
 cd "$(dirname "$0")"
 APP=build/TwentyTwenty.app
-VERSION=1.0.1
+VERSION=1.1.0
 rm -rf build && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 # Universal binary: Apple Silicon + Intel
+BINS=()
 for arch in arm64 x86_64; do
-  swiftc -O -swift-version 5 -target $arch-apple-macos13.0 Sources/main.swift -o build/TwentyTwenty-$arch
+  swift build -c release --triple $arch-apple-macosx13.0 --product TwentyTwenty
+  BINS+=(".build/$arch-apple-macosx/release/TwentyTwenty")
 done
-lipo -create build/TwentyTwenty-arm64 build/TwentyTwenty-x86_64 -output "$APP/Contents/MacOS/TwentyTwenty"
+lipo -create "${BINS[@]}" -output "$APP/Contents/MacOS/TwentyTwenty"
 
 swift Tools/make_icon.swift build/AppIcon.iconset
 iconutil -c icns build/AppIcon.iconset -o "$APP/Contents/Resources/AppIcon.icns"
