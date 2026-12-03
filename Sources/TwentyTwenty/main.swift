@@ -76,6 +76,8 @@ final class Engine {
     private var overlays: [NSWindow] = []
     private var activity: NSObjectProtocol?
     var onTick: (() -> Void)?
+    var onBreakStarted: (() -> Void)?
+    var onBreakEnded: (() -> Void)?
 
     func start() {
         // Keep App Nap from throttling the timer
@@ -97,6 +99,14 @@ final class Engine {
         // Monitors plugged or unplugged mid-break: rebuild the overlays
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { if self?.state.onBreak == true { self?.showOverlays() } }
+        }
+        // Switching to another desktop or full-screen app mid-break: cover it too
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.state.onBreak else { return }
+                self.overlays.forEach { $0.orderFrontRegardless() }
+                self.overlays.first?.makeKey()
+            }
         }
     }
 
@@ -137,12 +147,15 @@ final class Engine {
     }
 
     private func presentBreak() {
+        onBreakStarted?()
         if state.strict {
             NSApp.presentationOptions = [.hideDock, .hideMenuBar, .disableProcessSwitching,
                                          .disableForceQuit, .disableHideApplication, .disableAppleMenu]
         }
         showOverlays()
+        // Activate only after the overlays are on every Space, so macOS has no reason to switch Spaces
         NSApp.activate(ignoringOtherApps: true)
+        overlays.forEach { $0.orderFrontRegardless() }
         // Failsafe: always release the screen even if the timer stalls
         let id = state.timer.breakDeadline
         DispatchQueue.main.asyncAfter(deadline: .now() + Double(state.breakSeconds) + 5) { [weak self] in
@@ -157,15 +170,19 @@ final class Engine {
         overlays.forEach { $0.orderOut(nil) }
         overlays.removeAll()
         for screen in NSScreen.screens {
-            let w = OverlayWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            let w = OverlayWindow(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
             w.isReleasedWhenClosed = false
+            w.isFloatingPanel = true
+            w.hidesOnDeactivate = false
+            w.becomesKeyOnlyIfNeeded = false
             w.setFrame(screen.frame, display: true)
             w.level = .screenSaver
             w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
             w.isOpaque = false
             w.backgroundColor = .clear
             w.contentView = NSHostingView(rootView: BreakView(engine: self).environmentObject(state))
-            w.makeKeyAndOrderFront(nil)
+            w.orderFrontRegardless()
+            w.makeKey()
             overlays.append(w)
         }
     }
@@ -174,6 +191,7 @@ final class Engine {
         overlays.forEach { $0.orderOut(nil) }
         overlays.removeAll()
         NSApp.presentationOptions = []
+        onBreakEnded?()
         if completed {
             state.breaksTaken += 1
             if state.playSound { NSSound(named: "Glass")?.play() }
@@ -182,12 +200,16 @@ final class Engine {
     }
 }
 
-final class OverlayWindow: NSWindow {
+// Non-activating panel: the only window kind macOS lets float over other apps' full-screen Spaces
+final class OverlayWindow: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
     // Swallow Cmd-W / Cmd-Q / Esc while the overlay is up
     override func performKeyEquivalent(with event: NSEvent) -> Bool { true }
     override func keyDown(with event: NSEvent) {}
+    // Panels close on Esc by default; only the app may dismiss the overlay
+    override func cancelOperation(_ sender: Any?) {}
+    override func close() {}
 }
 
 // MARK: - Views
@@ -317,12 +339,13 @@ struct SettingsView: View {
 // MARK: - App delegate
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let engine = Engine()
     let state = AppState.shared
     var statusItem: NSStatusItem!
     var settingsWindow: NSWindow?
     private var launchedAtLogin = false
+    private var settingsHiddenForBreak = false
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         let ev = NSAppleEventManager.shared().currentAppleEvent
@@ -350,6 +373,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         statusItem.menu = menu
 
         engine.onTick = { [weak self] in self?.refreshTitle() }
+        // Hide settings during a break so activating the app can't pull the user to its desktop
+        engine.onBreakStarted = { [weak self] in
+            guard let self, let w = self.settingsWindow, w.isVisible else { return }
+            self.settingsHiddenForBreak = true
+            w.orderOut(nil)
+        }
+        engine.onBreakEnded = { [weak self] in
+            guard let self, self.settingsHiddenForBreak else { return }
+            self.settingsHiddenForBreak = false
+            self.settingsWindow?.orderFront(nil)
+        }
         engine.start()
         refreshTitle()
         if !launchedAtLogin { openSettings() }
@@ -435,7 +469,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             w.styleMask = [.titled, .closable, .miniaturizable]
             w.title = "20-20-20"
             w.isReleasedWhenClosed = false
-            w.delegate = self
             // Open on whichever desktop the user is on instead of jumping to an old one
             w.collectionBehavior = [.moveToActiveSpace]
             w.setContentSize(host.view.fittingSize)
@@ -443,15 +476,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             w.setFrameAutosaveName("Settings")
             settingsWindow = w
         }
-        // Show in Dock and Cmd-Tab while the window is open so it behaves like a normal window
-        NSApp.setActivationPolicy(.regular)
         settingsWindow?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
-    }
-
-    func windowWillClose(_ notification: Notification) {
-        guard (notification.object as? NSWindow) === settingsWindow else { return }
-        NSApp.setActivationPolicy(.accessory)
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

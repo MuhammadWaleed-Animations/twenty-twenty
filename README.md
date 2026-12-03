@@ -14,14 +14,14 @@ every 20 minutes, look at something 20 feet away for 20 seconds.</p>
 
 ## Features
 
-- **Full-screen break overlay** on every display, including over full-screen apps; follows monitors being plugged in or out
+- **Full-screen break overlay** on every display and every desktop, including other apps in full screen; follows monitors being plugged in or out
 - **Snooze 5 min** and **timed pause** (30 min, 1 hour, or until resumed) for calls and presentations
 - **Strict mode** (optional): breaks can't be skipped or snoozed, app switching and Force Quit are blocked during breaks, and Pause and Quit are hidden
 - **Smart timer**: locking the screen or sleeping for a break's length counts as a break, and so does 5+ minutes away from the keyboard; reading or watching without touching anything does not reset it
 - **Fail-safe**: the break screen always closes on time, even if something goes wrong
 - **Menu bar countdown** so you always know when the next break is
 - **Heads-up notification** 10 seconds before a break
-- **Settings window** for work interval, break length, sound and launch at login; shows in the Dock while open and opens on your current desktop
+- **Settings window** for work interval, break length, sound and launch at login; opens on your current desktop
 - No dependencies, no admin rights needed
 
 ## Install
@@ -92,7 +92,7 @@ pkill TwentyTwenty
 
 | Part | Approach |
 | --- | --- |
-| Overlay | Borderless `NSWindow` per screen at `.screenSaver` level, joined to all Spaces |
+| Overlay | Non-activating `NSPanel` per screen at `.screenSaver` level, joined to all Spaces including full-screen ones |
 | Strict mode | `NSApp.presentationOptions` kiosk flags (`disableForceQuit`, `disableProcessSwitching`, ...) |
 | Idle detection | `CGEventSource.secondsSinceLastEventType` |
 | Launch at login | `SMAppService.mainApp` |
